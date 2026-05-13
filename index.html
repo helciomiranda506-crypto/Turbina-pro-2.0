@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Turbina Pro OS - Interface 3D Interativa</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0e17;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', 'Roboto', sans-serif;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        /* Canvas 3D de fundo */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Container principal - estilo dispositivo móvel premium */
+        .phone {
+            position: relative;
+            z-index: 10;
+            max-width: 400px;
+            width: 100%;
+            height: 780px;
+            background: rgba(12, 17, 28, 0.85);
+            backdrop-filter: blur(12px);
+            border-radius: 52px;
+            box-shadow: 0 30px 50px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+        }
+
+        /* Status bar realista */
+        .status-bar {
+            padding: 18px 22px 8px 22px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 15px;
+            font-weight: 500;
+            color: #e6edf5;
+            background: rgba(10, 14, 23, 0.5);
+            letter-spacing: 0.2px;
+        }
+
+        .time {
+            font-weight: 600;
+        }
+
+        .battery-group {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        /* Header com logo 3D interativo */
+        .header {
+            padding: 8px 22px 0 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+
+        .logo-3d-container {
+            perspective: 500px;
+            cursor: pointer;
+        }
+
+        .logo-3d {
+            font-size: 26px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff, #6ee7ff, #4a9eff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            display: inline-block;
+            transition: transform 0.3s ease, text-shadow 0.3s ease;
+            transform-style: preserve-3d;
+            text-shadow: 0 0 15px rgba(110, 231, 255, 0.3);
+        }
+
+        .logo-3d small {
+            font-size: 12px;
+            font-weight: 400;
+            background: none;
+            color: #8bb5ff;
+            -webkit-background-clip: unset;
+        }
+
+        .logo-3d-container:hover .logo-3d {
+            transform: rotateX(10deg) rotateY(15deg) scale(1.05);
+            text-shadow: 0 0 25px rgba(110, 231, 255, 0.8);
+        }
+
+        .load-badge {
+            background: #1e2a3ecc;
+            padding: 5px 12px;
+            border-radius: 30px;
+            font-family: 'SF Mono', monospace;
+            font-weight: 700;
+            font-size: 18px;
+            color: #6ee7ff;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.2), 0 1px 0 rgba(255,255,255,0.05);
+            backdrop-filter: blur(4px);
+        }
+
+        /* Área de conteúdo - scrollável */
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            padding-bottom: 8px;
+            scrollbar-width: thin;
+        }
+
+        /* Cards e elementos internos */
+        .monitor-card, .tools-card, .settings-card, .monitor-extra {
+            background: rgba(15, 20, 32, 0.8);
+            backdrop-filter: blur(8px);
+            margin: 16px 18px;
+            border-radius: 28px;
+            border: 1px solid rgba(78, 159, 255, 0.25);
+            padding: 18px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .card-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #b4ceff;
+            letter-spacing: -0.2px;
+        }
+
+        .otimizar {
+            background: linear-gradient(135deg, #2a3a55, #1f2e46);
+            border: none;
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-size: 13px;
+            font-weight: 500;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 1px 2px black;
+        }
+
+        .otimizar:active {
+            transform: scale(0.96);
+        }
+
+        .stats-grid {
+            display: flex;
+            gap: 12px;
+        }
+
+        .stat {
+            flex: 1;
+            background: rgba(7, 11, 18, 0.7);
+            border-radius: 20px;
+            padding: 12px 5px;
+            text-align: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #8aa3c0;
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-size: 26px;
+            font-weight: 700;
+            font-family: 'SF Mono', monospace;
+            color: #caf0ff;
+        }
+
+        .modes {
+            display: flex;
+            gap: 12px;
+            padding: 0 18px;
+            margin-bottom: 18px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            background: rgba(18, 24, 38, 0.9);
+            padding: 10px 0;
+            text-align: center;
+            border-radius: 40px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #b0c4e7;
+            border: 1px solid #293544;
+            transition: all 0.2s;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(135deg, #1f3a5f, #162b48);
+            border-color: #5aa9ff;
+            color: white;
+            box-shadow: 0 2px 12px rgba(90, 169, 255, 0.3);
+        }
+
+        .info-row {
+            background: rgba(12, 17, 29, 0.7);
+            margin: 8px 18px;
+            border-radius: 24px;
+            padding: 14px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #20283a;
+            backdrop-filter: blur(4px);
+        }
+
+        .scanner-text {
+            font-weight: 500;
+            color: #b9d0ff;
+        }
+
+        .scanner-badge {
+            font-size: 13px;
+            background: rgba(26, 42, 63, 0.8);
+            padding: 4px 14px;
+            border-radius: 60px;
+            color: #8bcbff;
+        }
+
+        .temp-value {
+            font-weight: 700;
+            font-size: 20px;
+            color: #ffaa66;
+            font-family: monospace;
+        }
+
+        .apps-panel {
+            margin: 12px 18px;
+            background: rgba(12, 17, 29, 0.6);
+            border-radius: 28px;
+            padding: 12px 16px;
+            border: 1px solid #212a3e;
+            backdrop-filter: blur(4px);
+        }
+
+        .apps-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 14px;
+            font-size: 13px;
+            color: #b0ccff;
+        }
+
+        .app-item {
+            background: rgba(17, 23, 34, 0.8);
+            border-radius: 60px;
+            padding: 10px 16px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .app-name {
+            font-weight: 500;
+            font-size: 14px;
+            color: #deecff;
+        }
+
+        .app-meta {
+            font-size: 11px;
+            color: #79b8ff;
+            background: #1e2b3c;
+            padding: 2px 12px;
+            border-radius: 50px;
+        }
+
+        .kill-app {
+            background: none;
+            border: 1px solid #ff7b5c;
+            color: #ff9f7c;
+            border-radius: 30px;
+            padding: 4px 12px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+
+        .kill-app:active {
+            background: #ff7b5c40;
+        }
+
+        .tools-grid, .settings-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .tool-item, .setting-item {
+            background: rgba(12, 17, 29, 0.7);
+            border-radius: 20px;
+            padding: 14px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #293544;
+        }
+        .tool-name, .setting-name {
+            font-weight: 500;
+            color: #ccdeff;
+        }
+        .tool-action, .setting-action {
+            background: #1f2a3e;
+            padding: 5px 15px;
+            border-radius: 60px;
+            font-size: 12px;
+            color: #a5c6ff;
+            cursor: pointer;
+            border: none;
+            transition: all 0.1s;
+        }
+        .tool-action:active, .setting-action:active { transform: scale(0.95); }
+
+        /* Menu inferior */
+        .bottom-nav {
+            background: rgba(12, 17, 30, 0.9);
+            backdrop-filter: blur(20px);
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 20px 24px;
+            border-top: 1px solid #2e3a55;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            color: #8da0c0;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .nav-item span:first-child {
+            font-size: 20px;
+        }
+
+        .nav-item.active {
+            color: #5bb4ff;
+            text-shadow: 0 0 8px rgba(91, 180, 255, 0.5);
+            transform: translateY(-2px);
+        }
+
+        /* Toast */
+        .toast {
+            position: absolute;
+            bottom: 100px;
+            left: 20px;
+            right: 20px;
+            background: #1e293bdd;
+            backdrop-filter: blur(12px);
+            border-radius: 40px;
+            padding: 12px;
+            text-align: center;
+            font-size: 13px;
+            color: white;
+            transition: opacity 0.2s;
+            pointer-events: none;
+            z-index: 200;
+            font-weight: 500;
+        }
+
+        /* Scrollbar */
+        .content-area::-webkit-scrollbar {
+            width: 4px;
+        }
+        .content-area::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .content-area::-webkit-scrollbar-thumb {
+            background: #5aa9ff;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bg-canvas"></canvas>
+    
+    <div class="phone">
+        <div class="status-bar">
+            <span class="time" id="realTime">--:--</span>
+            <div class="battery-group">
+                <span>📶</span>
+                <span>🔋 <span id="batteryPercent">84</span>%</span>
+            </div>
+        </div>
+        <div class="header">
+            <div class="logo-3d-container" id="logo3d">
+                <div class="logo-3d">Turbina <small>Pro</small></div>
+            </div>
+            <div class="load-badge" id="loadValue">74%</div>
+        </div>
+
+        <div class="content-area" id="dynamicContent"></div>
+
+        <div class="bottom-nav">
+            <div class="nav-item" data-nav="inicio"><span>🏠</span><span>Início</span></div>
+            <div class="nav-item" data-nav="ferramentas"><span>🛠️</span><span>Ferramentas</span></div>
+            <div class="nav-item" data-nav="monitor"><span>📊</span><span>Monitor</span></div>
+            <div class="nav-item" data-nav="configuracoes"><span>⚙️</span><span>Configurações</span></div>
+        </div>
+        <div id="toastMsg" class="toast" style="opacity:0;"></div>
+    </div>
+
+    <script>
+        // ==================== FUNDO 3D INTERATIVO (PARTÍCULAS) ====================
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        let particles = [];
+        let mouseX = 0, mouseY = 0;
+        let targetX = 0, targetY = 0;
+        
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2.5 + 1;
+                this.speedX = (Math.random() - 0.5) * 0.5;
+                this.speedY = (Math.random() - 0.5) * 0.5;
+                this.color = `rgba(80, 160, 255, ${Math.random() * 0.4 + 0.2})`;
+                this.orbitAngle = Math.random() * Math.PI * 2;
+                this.orbitRadius = Math.random() * 100 + 20;
+            }
+            
+            update() {
+                // Efeito de mouse: partículas fogem levemente do cursor
+                const dx = mouseX - this.x;
+                const dy = mouseY - this.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < 100) {
+                    const angle = Math.atan2(dy, dx);
+                    const force = (100 - dist) / 100 * 0.8;
+                    this.x -= Math.cos(angle) * force;
+                    this.y -= Math.sin(angle) * force;
+                }
+                
+                this.x += this.speedX;
+                this.y += this.speedY;
+                
+                if (this.x < 0) this.x = canvas.width;
+                if (this.x > canvas.width) this.x = 0;
+                if (this.y < 0) this.y = canvas.height;
+                if (this.y > canvas.height) this.y = 0;
+            }
+            
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                // brilho
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = '#4a9eff';
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+        }
+        
+        function initParticles() {
+            particles = [];
+            for (let i = 0; i < 180; i++) {
+                particles.push(new Particle());
+            }
+        }
+        
+        function animateBackground() {
+            if (!ctx) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'rgba(8, 12, 22, 0.15)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Smooth mouse follow
+            mouseX += (targetX - mouseX) * 0.05;
+            mouseY += (targetY - mouseY) * 0.05;
+            
+            for (let p of particles) {
+                p.update();
+                p.draw();
+            }
+            
+            // Conexões entre partículas próximas
+            ctx.beginPath();
+            ctx.strokeStyle = 'rgba(90, 169, 255, 0.15)';
+            ctx.lineWidth = 0.8;
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 100) {
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+            requestAnimationFrame(animateBackground);
+        }
+        
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            initParticles();
+        });
+        
+        window.addEventListener('mousemove', (e) => {
+            targetX = e.clientX;
+            targetY = e.clientY;
+        });
+        
+        resizeCanvas();
+        initParticles();
+        animateBackground();
+        
+        // ==================== SISTEMA OPERACIONAL ====================
+        const system = {
+            cpu: 38,
+            ramUsed: 2.9,
+            ramTotal: 8,
+            gpu: 44,
+            temperature: 32,
+            battery: 84,
+            activeMode: null,
+            apps: [
+                { id: 1, name: "Spotify", mem: 0.52, type: "streaming", cpuImpact: 4 },
+                { id: 2, name: "Chrome (9 tabs)", mem: 1.2, type: "navegador", cpuImpact: 12 },
+                { id: 3, name: "Discord", mem: 0.45, type: "comunicação", cpuImpact: 3 }
+            ]
+        };
+
+        const contentDiv = document.getElementById('dynamicContent');
+        const toastDiv = document.getElementById('toastMsg');
+        let toastTimer = null;
+        
+        function showMessage(msg, duration = 2000) {
+            if(toastTimer) clearTimeout(toastTimer);
+            toastDiv.style.opacity = '1';
+            toastDiv.innerText = msg;
+            toastTimer = setTimeout(() => toastDiv.style.opacity = '0', duration);
+        }
+
+        function normalizeValues() {
+            system.cpu = Math.min(96, Math.max(4, system.cpu));
+            system.gpu = Math.min(94, Math.max(5, system.gpu));
+            system.ramUsed = Math.min(7.6, Math.max(0.7, system.ramUsed));
+            system.temperature = Math.min(72, Math.max(24, system.temperature));
+            system.battery = Math.min(100, Math.max(5, system.battery));
+        }
+
+        function updateTopBar() {
+            const generalLoad = Math.min(99, Math.floor((system.cpu * 0.55) + ((system.ramUsed / system.ramTotal) * 100 * 0.25) + (system.gpu * 0.2)));
+            document.getElementById('loadValue').innerText = generalLoad + '%';
+            document.getElementById('batteryPercent').innerText = Math.floor(system.battery);
+        }
+
+        function performOptimization() {
+            if(system.apps.length > 0) {
+                const removed = system.apps.shift();
+                system.ramUsed = Math.max(0.8, system.ramUsed - removed.mem);
+                system.cpu = Math.max(10, system.cpu - 8);
+                system.gpu = Math.max(14, system.gpu - 5);
+                system.temperature = Math.max(26, system.temperature - 2);
+                showMessage(`🔧 Otimização: ${removed.name} finalizado.`, 1800);
+            } else {
+                system.cpu = Math.max(12, system.cpu * 0.88);
+                system.gpu = Math.max(15, system.gpu * 0.85);
+                system.temperature = Math.max(27, system.temperature - 2.2);
+                showMessage("🧹 Limpeza profunda: cache removido.", 1600);
+            }
+            if(system.activeMode === 'gamer') system.cpu = Math.max(15, system.cpu * 0.92);
+            normalizeValues();
+            updateTopBar();
+            refreshCurrentView();
+        }
+        
+        function setActiveMode(mode) {
+            if(system.activeMode === mode) {
+                system.activeMode = null;
+                showMessage("Modo padrão restaurado", 1200);
+            } else {
+                system.activeMode = mode;
+                if(mode === 'limpeza') {
+                    showMessage("🧹 Modo Limpeza Segura ativo", 1400);
+                    system.temperature = Math.max(28, system.temperature - 2);
+                    if(system.apps.length > 0 && system.apps[0].mem > 0.6) {
+                        let extra = system.apps.pop();
+                        system.ramUsed = Math.max(0.9, system.ramUsed - extra.mem);
+                    }
+                } else if(mode === 'gamer') {
+                    showMessage("🎮 Modo Gamer: Máxima performance", 1400);
+                    system.cpu = Math.max(18, system.cpu * 0.84);
+                    system.gpu = Math.max(20, system.gpu * 0.82);
+                    system.ramUsed = Math.max(1.2, system.ramUsed * 0.87);
+                } else if(mode === 'auto') {
+                    showMessage("⚙️ Otimização Automática ativada", 1400);
+                }
+                normalizeValues();
+            }
+            updateTopBar();
+            refreshCurrentView();
+        }
+        
+        function killAppById(id) {
+            const index = system.apps.findIndex(app => app.id === id);
+            if(index !== -1) {
+                const killed = system.apps[index];
+                system.apps.splice(index, 1);
+                system.ramUsed = Math.max(0.9, system.ramUsed - killed.mem);
+                system.cpu = Math.max(8, system.cpu - (killed.cpuImpact || 5) * 0.7);
+                system.gpu = Math.max(12, system.gpu - 3);
+                system.temperature = Math.max(26, system.temperature - 1.2);
+                normalizeValues();
+                updateTopBar();
+                showMessage(`✅ ${killed.name} finalizado.`, 1500);
+                refreshCurrentView();
+            }
+        }
+        
+        let currentView = 'inicio';
+        
+        function refreshCurrentView() {
+            if(currentView === 'inicio') renderInicio();
+            else if(currentView === 'ferramentas') renderFerramentas();
+            else if(currentView === 'monitor') renderMonitor();
+            else if(currentView === 'configuracoes') renderConfiguracoes();
+        }
+        
+        function renderInicio() {
+            const appsHtml = system.apps.map(app => `
+                <div class="app-item" data-id="${app.id}">
+                    <div class="app-name">📌 ${app.name}</div>
+                    <div class="app-meta">${app.mem.toFixed(1)}GB · ${app.type}</div>
+                    <button class="kill-app kill-app-inicio" data-id="${app.id}">Encerrar</button>
+                </div>
+            `).join('');
+            const emptyApps = system.apps.length === 0 ? '<div style="text-align:center; padding:20px; color:#7f8fa4;">Nenhum app em segundo plano</div>' : appsHtml;
+            
+            const html = `
+                <div class="monitor-card">
+                    <div class="card-header"><h3>📊 DESEMPENHO</h3><button class="otimizar" id="otimizarGlobalBtn">OTIMIZAR</button></div>
+                    <div class="stats-grid">
+                        <div class="stat"><div class="stat-label">CPU</div><div class="stat-value" id="cpuStatInicio">${Math.floor(system.cpu)}%</div></div>
+                        <div class="stat"><div class="stat-label">RAM</div><div class="stat-value" id="ramStatInicio">${system.ramUsed.toFixed(1)}/${system.ramTotal}GB</div></div>
+                        <div class="stat"><div class="stat-label">GPU</div><div class="stat-value" id="gpuStatInicio">${Math.floor(system.gpu)}%</div></div>
+                    </div>
+                </div>
+                <div class="modes">
+                    <div class="mode-btn ${system.activeMode === 'limpeza' ? 'active' : ''}" data-mode="limpeza">🧹 Limpeza Segura</div>
+                    <div class="mode-btn ${system.activeMode === 'gamer' ? 'active' : ''}" data-mode="gamer">🎮 Modo Gamer</div>
+                    <div class="mode-btn ${system.activeMode === 'auto' ? 'active' : ''}" data-mode="auto">⚙️ Otimização Auto</div>
+                </div>
+                <div class="info-row"><span class="scanner-text">🔍 Scanner Inteligente</span><span class="scanner-badge">${system.activeMode === 'auto' ? 'Auto-Otimização 🔄' : 'Monitoramento Ativo'}</span></div>
+                <div class="info-row"><span>🌡️ Temperatura do sistema</span><span class="temp-value" id="tempInicio">${Math.floor(system.temperature)}°C</span></div>
+                <div class="apps-panel"><div class="apps-header"><span>📱 Apps em segundo plano</span><span>${system.apps.length} ativos</span></div><div id="appsListInicio">${emptyApps}</div></div>
+            `;
+            contentDiv.innerHTML = html;
+            
+            document.getElementById('otimizarGlobalBtn')?.addEventListener('click', () => performOptimization());
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => setActiveMode(btn.getAttribute('data-mode')));
+            });
+            document.querySelectorAll('.kill-app-inicio').forEach(btn => {
+                btn.addEventListener('click', (e) => killAppById(parseInt(btn.getAttribute('data-id'))));
+            });
+            
+            // Atualização dinâmica
+            const interval = setInterval(() => {
+                if(document.getElementById('cpuStatInicio')) {
+                    document.getElementById('cpuStatInicio').innerText = Math.floor(system.cpu) + '%';
+                    document.getElementById('ramStatInicio').innerText = system.ramUsed.toFixed(1) + '/' + system.ramTotal + 'GB';
+                    document.getElementById('gpuStatInicio').innerText = Math.floor(system.gpu) + '%';
+                    document.getElementById('tempInicio').innerText = Math.floor(system.temperature) + '°C';
+                    updateTopBar();
+                } else clearInterval(interval);
+            }, 600);
+        }
+        
+        function renderFerramentas() {
+            contentDiv.innerHTML = `
+                <div class="tools-card">
+                    <div class="card-header"><h3>🛠️ Central de Ferramentas</h3></div>
+                    <div class="tools-grid">
+                        <div class="tool-item"><div class="tool-name">🔧 Limpeza Avançada</div><button class="tool-action" id="cleanTool">Executar</button></div>
+                        <div class="tool-item"><div class="tool-name">⚡ Boost de Rede</div><button class="tool-action" id="boostNet">Otimizar</button></div>
+                        <div class="tool-item"><div class="tool-name">🧹 Encerrar Apps Inativos</div><button class="tool-action" id="killIdle">Varrer</button></div>
+                        <div class="tool-item"><div class="tool-name">📈 Diagnóstico Completo</div><button class="tool-action" id="diagnostic">Analisar</button></div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('cleanTool')?.addEventListener('click', () => { if(system.apps.length) { system.apps.pop(); system.ramUsed = Math.max(0.8, system.ramUsed - 0.5); showMessage("Limpeza aplicada.", 1300); normalizeValues(); updateTopBar(); refreshCurrentView(); } else showMessage("Nenhum app pesado.", 1000); });
+            document.getElementById('boostNet')?.addEventListener('click', () => showMessage("🚀 Boost de rede aplicado", 1500));
+            document.getElementById('killIdle')?.addEventListener('click', () => { system.apps = system.apps.filter(a => a.mem < 0.7); system.ramUsed = Math.max(0.9, system.ramUsed * 0.85); showMessage("Apps inativos removidos.", 1400); normalizeValues(); updateTopBar(); refreshCurrentView(); });
+            document.getElementById('diagnostic')?.addEventListener('click', () => showMessage(`Diagnóstico: CPU ${Math.floor(system.cpu)}% | RAM ${system.ramUsed.toFixed(1)}GB | Temp ${Math.floor(system.temperature)}°C`, 2500));
+        }
+        
+        function renderMonitor() {
+            contentDiv.innerHTML = `
+                <div class="monitor-extra">
+                    <div class="card-header"><h3>📈 Monitor Detalhado</h3></div>
+                    <div class="stats-grid" style="margin-bottom:18px;">
+                        <div class="stat"><div class="stat-label">CPU</div><div class="stat-value" id="monCpu">${Math.floor(system.cpu)}%</div></div>
+                        <div class="stat"><div class="stat-label">GPU</div><div class="stat-value" id="monGpu">${Math.floor(system.gpu)}%</div></div>
+                    </div>
+                    <div class="info-row"><span>🧠 RAM</span><span>${system.ramUsed.toFixed(1)} / ${system.ramTotal} GB</span></div>
+                    <div class="info-row"><span>🌡️ Temperatura</span><span class="temp-value">${Math.floor(system.temperature)}°C</span></div>
+                    <div class="info-row"><span>🔋 Bateria</span><span>${Math.floor(system.battery)}%</span></div>
+                    <div class="info-row"><span>📊 Processos</span><span>${system.apps.length} apps</span></div>
+                </div>
+            `;
+            const interval = setInterval(() => {
+                if(document.getElementById('monCpu')) {
+                    document.getElementById('monCpu').innerText = Math.floor(system.cpu) + '%';
+                    document.getElementById('monGpu').innerText = Math.floor(system.gpu) + '%';
+                    const rows = document.querySelectorAll('.monitor-extra .info-row');
+                    if(rows[0]) rows[0].querySelector('span:last-child').innerText = system.ramUsed.toFixed(1) + ' / ' + system.ramTotal + ' GB';
+                    if(rows[1]) rows[1].querySelector('span.temp-value').innerText = Math.floor(system.temperature) + '°C';
+                    if(rows[2]) rows[2].querySelector('span:last-child').innerText = Math.floor(system.battery) + '%';
+                    if(rows[3]) rows[3].querySelector('span:last-child').innerText = system.apps.length + ' apps';
+                    updateTopBar();
+                } else clearInterval(interval);
+            }, 600);
+        }
+        
+        function renderConfiguracoes() {
+            contentDiv.innerHTML = `
+                <div class="settings-card">
+                    <div class="card-header"><h3>⚙️ Preferências</h3></div>
+                    <div class="settings-list">
+                        <div class="setting-item"><div class="setting-name">🌙 Modo Escuro</div><button class="setting-action" id="darkModeToggle">Ativado</button></div>
+                        <div class="setting-item"><div class="setting-name">🔔 Notificações</div><button class="setting-action" id="notifToggle">Ativar</button></div>
+                        <div class="setting-item"><div class="setting-name">🎚️ Performance</div><button class="setting-action" id="perfScale">Equilibrado</button></div>
+                        <div class="setting-item"><div class="setting-name">🧪 Redefinir Sensores</div><button class="setting-action" id="resetSensors">Restaurar</button></div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('darkModeToggle')?.addEventListener('click', () => showMessage("Modo escuro ativo", 1200));
+            document.getElementById('notifToggle')?.addEventListener('click', () => showMessage("Notificações ativas", 1200));
+            document.getElementById('perfScale')?.addEventListener('click', () => showMessage("Modo equilibrado", 1200));
+            document.getElementById('resetSensors')?.addEventListener('click', () => { system.cpu = 28; system.ramUsed = 2.2; system.gpu = 32; system.temperature = 35; system.battery = 82; normalizeValues(); updateTopBar(); showMessage("Sensores redefinidos", 1600); refreshCurrentView(); });
+        }
+        
+        // Simulação em tempo real
+        setInterval(() => {
+            let newCpu = system.cpu + (Math.random() - 0.5) * 5;
+            let newRam = system.ramUsed + (Math.random() - 0.48) * 0.1;
+            let newGpu = system.gpu + (Math.random() - 0.5) * 4;
+            let newTemp = system.temperature + (Math.random() - 0.4) * 0.8;
+            let newBattery = system.battery - (Math.random() * 0.08);
+            if(system.activeMode === 'gamer') { newCpu *= 0.94; newBattery -= 0.07; newTemp += 0.2; }
+            if(system.activeMode === 'auto' && (newCpu > 68 || newTemp > 55)) { newCpu *= 0.88; newTemp -= 1.2; }
+            system.cpu = Math.min(92, Math.max(4, newCpu));
+            system.ramUsed = Math.min(7.6, Math.max(0.8, newRam));
+            system.gpu = Math.min(93, Math.max(4, newGpu));
+            system.temperature = Math.min(72, Math.max(24, newTemp));
+            system.battery = Math.min(100, Math.max(3, newBattery));
+            normalizeValues();
+            updateTopBar();
+            refreshCurrentView();
+        }, 2000);
+        
+        // Relógio
+        function updateClock() { document.getElementById('realTime').innerText = new Date().toLocaleTimeString('pt-br', {hour:'2-digit', minute:'2-digit'}); }
+        setInterval(updateClock, 1000);
+        updateClock();
+        
+        // Navegação
+        function setActiveNav(nav) {
+            currentView = nav;
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            document.querySelector(`.nav-item[data-nav="${nav}"]`)?.classList.add('active');
+            if(nav === 'inicio') renderInicio();
+            else if(nav === 'ferramentas') renderFerramentas();
+            else if(nav === 'monitor') renderMonitor();
+            else if(nav === 'configuracoes') renderConfiguracoes();
+        }
+        
+        document.querySelectorAll('.nav-item').forEach(nav => {
+            nav.addEventListener('click', () => setActiveNav(nav.getAttribute('data-nav')));
+        });
+        
+        // Logo 3D interativo
+        const logoElem = document.getElementById('logo3d');
+        let logoRotateX = 0, logoRotateY = 0;
+        logoElem.addEventListener('mousemove', (e) => {
+            const rect = logoElem.getBoundingClientRect();
+            const x = (e.clientX - rect.left) / rect.width - 0.5;
+            const y = (e.clientY - rect.top) / rect.height - 0.5;
+            logoRotateX = y * 20;
+            logoRotateY = x * 20;
+            logoElem.querySelector('.logo-3d').style.transform = `rotateX(${logoRotateX}deg) rotateY(${logoRotateY}deg) scale(1.02)`;
+        });
+        logoElem.addEventListener('mouseleave', () => {
+            logoElem.querySelector('.logo-3d').style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
+        });
+        logoElem.addEventListener('click', () => showMessage("🌀 Turbina Pro | Performance Extrema", 1500));
+        
+        setActiveNav('inicio');
+        showMessage("✅ Sistema 3D Interativo | Plano de fundo dinâmico", 2500);
+    </script>
+</body>
+</html>
